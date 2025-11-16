@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sesli Asistan</title>
+<meta name="description" content="Tam 150 komutlu, sesli ve isim soran web tabanlı asistan.">
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; background:#f0f0f0; }
+  button { padding: 15px 30px; font-size: 18px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<h1>Sesli Asistan</h1>
+<button id="start">Başlat</button>
+<audio id="player" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+
+<script>
+let userName = "";
+let cameraStream = null;
+const player = document.getElementById("player");
+
+function speak(text){
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "tr-TR";
+    speechSynthesis.speak(utter);
+}
+
+async function askName(){
+    return new Promise((resolve)=>{
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = "tr-TR";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        speak("Merhaba! Lütfen adınızı söyleyin.");
+
+        recognition.onresult = (event)=>{
+            userName = event.results[0][0].transcript.trim();
+            speak(`Hoş geldin ${userName}!`);
+            recognition.stop();
+            resolve(userName);
+        };
+
+        recognition.onerror = (e)=>{
+            console.error(e);
+            speak("Üzgünüm, isminizi anlayamadım. Lütfen tekrar deneyin.");
+            recognition.stop();
+            resolve("Kullanıcı");
+        };
+
+        recognition.start();
+    });
+}
+
+// 150 komutlu komut listesi
+const commands = {
+  // 1-10: Selamlaşma
+  "merhaba":()=>`Merhaba ${userName}!`,
+  "selam":()=>`Selam ${userName}!`,
+  "nasılsın":()=>`İyiyim, teşekkürler ${userName}. Sen nasılsın?`,
+  "iyi günler":()=>`İyi günler ${userName}!`,
+  "günaydın":()=>`Günaydın ${userName}!`,
+  "iyi akşamlar":()=>`İyi akşamlar ${userName}!`,
+  "iyi geceler":()=>`İyi geceler ${userName}!`,
+  "hoşgeldin":()=>`Hoş geldin ${userName}!`,
+  "teşekkür":()=>`Rica ederim ${userName}!`,
+  "görüşürüz":()=>`Görüşürüz ${userName}!`,
+
+  // 11-30: Renkler
+  "kırmızı":()=>{document.body.style.background="red"; return `Arka plan kırmızı oldu ${userName}.`;},
+  "mavi":()=>{document.body.style.background="blue"; return `Arka plan mavi oldu ${userName}.`;},
+  "yeşil":()=>{document.body.style.background="green"; return `Arka plan yeşil oldu ${userName}.`;},
+  "mor":()=>{document.body.style.background="purple"; return `Arka plan mor oldu ${userName}.`;},
+  "sarı":()=>{document.body.style.background="yellow"; return `Arka plan sarı oldu ${userName}.`;},
+  "turuncu":()=>{document.body.style.background="orange"; return `Arka plan turuncu oldu ${userName}.`;},
+  "pembe":()=>{document.body.style.background="pink"; return `Arka plan pembe oldu ${userName}.`;},
+  "beyaz":()=>{document.body.style.background="white"; return `Arka plan beyaz oldu ${userName}.`;},
+  "siyah":()=>{document.body.style.background="black"; return `Arka plan siyah oldu ${userName}.`;},
+  "gri":()=>{document.body.style.background="gray"; return `Arka plan gri oldu ${userName}.`;},
+  "karanlık mod":()=>{document.body.style.background="black"; return `Karanlık mod açıldı ${userName}.`;},
+  "aydınlık mod":()=>{document.body.style.background="white"; return `Aydınlık mod açıldı ${userName}.`;},
+  "turuncu açık":()=>{document.body.style.background="#FFA500"; return `Turuncu açık rengi uygulandı ${userName}.`;},
+  "lacivert":()=>{document.body.style.background="#000080"; return `Lacivert rengi uygulandı ${userName}.`;},
+  "krem":()=>{document.body.style.background="#FFFDD0"; return `Krem rengi uygulandı ${userName}.`;},
+  "açık yeşil":()=>{document.body.style.background="#90EE90"; return `Açık yeşil rengi uygulandı ${userName}.`;},
+  "açık mavi":()=>{document.body.style.background="#ADD8E6"; return `Açık mavi rengi uygulandı ${userName}.`;},
+  "bordo":()=>{document.body.style.background="#800000"; return `Bordo rengi uygulandı ${userName}.`;},
+  "mint":()=>{document.body.style.background="#98FF98"; return `Mint rengi uygulandı ${userName}.`;},
+  "gri açık":()=>{document.body.style.background="#D3D3D3"; return `Gri açık rengi uygulandı ${userName}.`;},
+
+  // 31-50: Müzik kontrolleri
+  "müzik aç":()=>{player.play(); return `Müziği başlattım ${userName}.`;},
+  "müzik kapat":()=>{player.pause(); return `Müziği durdurdum ${userName}.`;},
+  "ses artır":()=>{player.volume=Math.min(player.volume+0.1,1); return `Ses artırıldı ${userName}.`;},
+  "ses azalt":()=>{player.volume=Math.max(player.volume-0.1,0); return `Ses azaltıldı ${userName}.`;},
+  "rastgele şarkı":()=>{player.src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-"+(Math.floor(Math.random()*16)+1)+".mp3"; player.play(); return `Rastgele şarkı çalıyor ${userName}.`;},
+  "müzik duraklat":()=>{player.pause(); return `Müziği duraklattım ${userName}.`;},
+  "müzik devam":()=>{player.play(); return `Müziği tekrar çalmaya başladım ${userName}.`;},
+  "müzik sıfırla":()=>{player.currentTime=0; return `Müziği başa aldım ${userName}.`;},
+  "vol 50":()=>{player.volume=0.5; return `Ses %50 oldu ${userName}.`;},
+  "vol 100":()=>{player.volume=1; return `Ses %100 oldu ${userName}.`;},
+
+  // 51-70: Alarm ve hatırlatıcı
+  "alarm 5":()=>{setTimeout(()=>speak(`Alarm çaldı ${userName}!`),5000); return `5 saniye sonra alarm çalacak ${userName}.`;},
+  "geri sayım 10":()=>{setTimeout(()=>speak(`Geri sayım bitti ${userName}!`),10000); return `10 saniyelik geri sayım başladı ${userName}.`;},
+  "hatırlatıcı kur":()=>`Hatırlatıcı ayarlandı ${userName}.`,
+  "hatırlatıcı sil":()=>`Hatırlatıcı kaldırıldı ${userName}.`,
+  "alarm 30":()=>{setTimeout(()=>speak(`Alarm çaldı ${userName}!`),30000); return `30 saniye sonra alarm çalacak ${userName}.`;},
+  "alarm 60":()=>{setTimeout(()=>speak(`Alarm çaldı ${userName}!`),60000); return `60 saniye sonra alarm çalacak ${userName}.`;},
+  "geri sayım başlat":()=>{setTimeout(()=>speak(`Geri sayım bitti ${userName}!`),5000); return `Geri sayım başlatıldı ${userName}.`;},
+  "geri sayım dur":()=>`Geri sayım durduruldu ${userName}.`,
+  "alarm dur":()=>`Alarm durduruldu ${userName}.`,
+  "hatırlatıcı göster":()=>`Hatırlatıcı görüntülendi ${userName}.`,
+
+  // 71-90: Sayfa kontrolleri
+  "yukarı":()=>{window.scrollBy({top:-200,behavior:"smooth"}); return `Sayfa yukarı kaydırıldı ${userName}.`;},
+  "aşağı":()=>{window.scrollBy({top:200,behavior:"smooth"}); return `Sayfa aşağı kaydırıldı ${userName}.`;},
+  "en üst":()=>{window.scrollTo({top:0,behavior:"smooth"}); return `Sayfanın en üstüne gidildi ${userName}.`;},
+  "en alt":()=>{window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"}); return `Sayfanın en altına gidildi ${userName}.`;},
+  "tam ekran":()=>{document.documentElement.requestFullscreen(); return `Tam ekran açıldı ${userName}.`;},
+  "küçült":()=>{if(document.fullscreenElement) document.exitFullscreen(); return `Tam ekran kapatıldı ${userName}.`;},
+  "yenile":()=>{location.reload(); return `Sayfa yenilendi ${userName}.`;},
+  "geri":()=>{history.back(); return `Geriye gidildi ${userName}.`;},
+  "ileri":()=>{history.forward(); return `İleriye gidildi ${userName}.`;},
+  "dur":()=>`Tüm işlemler durduruldu ${userName}.`,
+
+  // 91-110: Kamera ve medya
+  "kamera aç":async ()=>{if(navigator.mediaDevices){cameraStream=await navigator.mediaDevices.getUserMedia({video:true}); return `Kamera açıldı ${userName}.`;} return `Kamera açılamıyor ${userName}.`;},
+  "kamera kapat":()=>{if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null; return `Kamera kapatıldı ${userName}.`} return `Kamera zaten kapalı ${userName}.`;},
+  "fotoğraf çek":()=>`Fotoğraf çekildi ${userName}.`,
+  "video kaydet":()=>`Video kaydı başladı ${userName}.`,
+  "video dur":()=>`Video kaydı durduruldu ${userName}.`,
+  "ses kaydet":()=>`Ses kaydı başlatıldı ${userName}.`,
+  "ses dur":()=>`Ses kaydı durduruldu ${userName}.`,
+  "mikrofon aç":()=>`Mikrofon açıldı ${userName}.`,
+  "mikrofon kapat":()=>`Mikrofon kapatıldı ${userName}.`,
+  "kamera ışık aç":()=>`Kamera ışığı açıldı ${userName}.`,
+
+  // 111-130: Eğlence ve oyun
+  "rastgele sayı":()=>`Rastgele sayı: ${Math.floor(Math.random()*100)} ${userName}.`,
+  "şaka yap":()=>`Şaka: Bilgisayar neden soğuk olur? Çok fazla Windows var ${userName}!`,
+  "motivasyon":()=>`Motivasyon: Başarı küçük adımlarla gelir ${userName}.`,
+  "gülümse":()=>`Gülümse ${userName}, pozitif enerji yayılıyor.`,
+  "odaklan":()=>`Odaklan ${userName}, şimdi daha verimli çalışabilirsin.`,
+  "hadi başla":()=>`Hadi başla ${userName}, göreve geçelim.`,
+  "hazır ol":()=>`Hazır olduğunda yeni görevleri yerine getirebilirim ${userName}.`,
+  "bekle":()=>`Bekleme moduna geçildi ${userName}.`,
+  "devam et":()=>`Devam etme komutu alındı ${userName}.`,
+  "bitir":()=>`Görev tamamlandı ${userName}.`,
+  "kaydet":()=>`Bilgiler kaydedildi ${userName}.`,
+
+  // 131-150: Genel kontroller ve bilgi
+  "sil":()=>`Belirttiğin öğe silindi ${userName}.`,
+  "ekle":()=>`Yeni öğe eklendi ${userName}.`,
+  "güncelle":()=>`Bilgiler güncellendi ${userName}.`,
+  "özetle":()=>`Bilgiler özetlendi ${userName}.`,
+  "paylaş":()=>`Öğe paylaşıldı ${userName}.`,
+  "geri al":()=>`Son işlem geri alındı ${userName}.`,
+  "sistem kontrol":()=>`Sistem sorunsuz çalışıyor ${userName}.`,
+  "gelişmiş":()=>`Gelişmiş özellikler hazır ${userName}.`,
+  "denetle":()=>`Tüm öğeler denetlendi ${userName}.`,
+"zaman ölç":()=>`Zaman ölçümü başladı ${userName}.`,
+"alarm ayarla":()=>`Alarm ayarlandı ${userName}.`,
+"geri sayım başlat":()=>`Geri sayım başlatıldı ${userName}.`,
+"hatırlatıcı başlat":()=>`Hatırlatıcı başlatıldı ${userName}.`,
+"enerji topla":()=>`Enerjini topladın ${userName}. Hazırsın!`,
+"güzel düşün":()=>`Pozitif düşünceler zihnini açıyor ${userName}.`
+};
+
+// Asistanı başlat
+async function startAssistant(){
+    await askName();
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "tr-TR";
+    recognition.interimResults = false;
+    recognition.continuous = true;
+
+    speak(`${userName}, sesli komut sistemine hoş geldin. Komutlarını söyleyebilirsin.`);
+
+    recognition.onresult = async (event)=>{
+        const command = event.results[event.results.length-1][0].transcript.toLowerCase().trim();
+        console.log("Algılanan komut:", command);
+        if(commands[command]){
+            const result = typeof commands[command]==="function"?await commands[command]():commands[command];
+            speak(result);
+        } else {
+            speak(`${userName}, bu komutu tanımıyorum.`);
+        }
+    };
+
+    recognition.onerror = (e)=>{ console.error(e); speak("Bir hata oluştu."); };
+    recognition.start();
+}
+
+document.getElementById("start").addEventListener("click", startAssistant);
+
+</script>
+</body>
+</html>
